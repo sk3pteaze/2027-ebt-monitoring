@@ -87,6 +87,7 @@ def tab_1():
     tahapan_col = COLUMN["tahapan"]
     bulan_go_col = COLUMN["bulan_go"]
     progress_proposal_col = COLUMN["progress_proposal"]
+    keterangan_col = COLUMN["keterangan"]
 
 
     # ======================================================
@@ -111,7 +112,7 @@ def tab_1():
         progress_col,
         tahapan_col,
         bulan_go_col,
-        progress_proposal_col,
+        keterangan_col,
         "KOORDINAT LOKASI",
         "TGL ESTIMASI GO"
     ]
@@ -270,7 +271,7 @@ def tab_1():
             "TGL ESTIMASI GO",
             bulan_go_col,
             progress_col,
-            progress_proposal_col
+            keterangan_col
         ]
 
     ].copy()

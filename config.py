@@ -35,7 +35,8 @@ COLUMN = {
     "pic": "PIC DEPT",
     "bulan_go": "BULAN GO",
     ##"master_progress": "MASTER PROGRESS",
-    "progress_proposal" : "PROGRES PROPOSAL"
+    "progress_proposal" : "PROGRES PROPOSAL",
+    "keterangan": "KETERANGAN"
 }
 
 COLUMN_INDEX = {
