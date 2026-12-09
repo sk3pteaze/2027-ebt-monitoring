@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 
@@ -29,6 +28,19 @@ MONTHS = [
 
 
 # ==========================================================
+# WARNA GARIS PER METRIK
+# ==========================================================
+
+METRIC_ACCENT_COLORS = {
+    "BUDGET GROSS": "#2563eb",  # Biru
+    "BUDGET NET": "#0d9488",    # Teal / Hijau kebiruan
+    "GO": "#d97706"             # Amber / Oranye
+}
+
+DEFAULT_ACCENT_COLOR = "#64748b"
+
+
+# ==========================================================
 # NORMALIZE
 # ==========================================================
 
@@ -53,20 +65,39 @@ def normalize(value):
 def to_number(value):
 
     if value is None:
-        return 0
+        return 0.0
 
     if isinstance(value, (int, float)):
-        return float(value)
+        return 0.0 if pd.isna(value) else float(value)
 
-    value = normalize(value)
+    text = normalize(value)
 
-    if value in ["", "-", "NAN", "NONE"]:
-        return 0
+    if text in ["", "-", "NAN", "NONE", "NULL", "#N/A", "#VALUE!"]:
+        return 0.0
+
+    text = text.replace("RP", "").replace(" ", "")
+
+    if "," in text and "." in text:
+        if text.rfind(",") > text.rfind("."):
+            text = text.replace(".", "").replace(",", ".")
+        else:
+            text = text.replace(",", "")
+    elif "," in text:
+        parts = text.split(",")
+        if (
+            len(parts) == 2
+            and len(parts[1]) == 3
+            and parts[0].lstrip("-").isdigit()
+        ):
+            text = text.replace(",", "")
+        else:
+            text = text.replace(",", ".")
 
     try:
-        return float(value.replace(",", "."))
+        num = float(text)
+        return 0.0 if pd.isna(num) else num
     except (ValueError, TypeError):
-        return 0
+        return 0.0
 
 
 # ==========================================================
@@ -107,19 +138,16 @@ def load_hierarchy():
     if df is None or df.empty:
         return None
 
-    # Hilangkan kolom duplikat
     df = df.loc[
         :,
         ~pd.Index(df.columns).duplicated()
     ].copy()
 
-    # Normalisasi nama kolom
     df.columns = [
         normalize(column)
         for column in df.columns
     ]
 
-    # Cari kolom LOCAM
     if "LOCAM" in df.columns:
         locam_column = "LOCAM"
     elif "LOCAM BARU" in df.columns:
@@ -246,6 +274,8 @@ def find_month_end_column(
     month
 ):
 
+    target_month = normalize(month)
+
     for col_index in range(
         month_start_col + 1,
         df.shape[1]
@@ -255,7 +285,7 @@ def find_month_end_column(
             df.iloc[block_row, col_index]
         )
 
-        if value == normalize(month):
+        if value == target_month:
             continue
 
         if value in MONTHS:
@@ -282,7 +312,6 @@ def find_branch_column(
     branch
 ):
 
-    # Cari bulan pada baris nama LOCAM
     month_start = find_month_start_column(
         df,
         block_row,
@@ -299,7 +328,6 @@ def find_branch_column(
         month
     )
 
-    # Baris header cabang
     branch_row = block_row + 3
 
     if branch_row >= len(df):
@@ -310,7 +338,6 @@ def find_branch_column(
     if is_all(branch):
         branch = "TOTAL"
 
-    # Cari cabang dalam kelompok bulan
     for col_index in range(
         month_start,
         month_end + 1
@@ -418,23 +445,17 @@ def get_allowed_blocks(
     locam = normalize(locam)
     branch = normalize(branch)
 
-    # Filter RLM
     if not is_all(rlm):
-
         master = master[
             master["RLM"] == rlm
         ]
 
-    # Filter LOCAM
     if not is_all(locam):
-
         master = master[
             master["LOCAM"] == locam
         ]
 
-    # Filter cabang
     if not is_all(branch):
-
         master = master[
             master["CAB"] == branch
         ]
@@ -471,7 +492,6 @@ def calculate_month(
 
     total = 0
 
-    # Jika cabang tertentu dipilih
     if not is_all(branch):
 
         selected_branch = normalize(branch)
@@ -487,9 +507,6 @@ def calculate_month(
             )
 
         return total
-
-    # Jika semua cabang:
-    # Ambil kolom TOTAL setiap LOCAM
 
     for block in blocks:
 
@@ -528,7 +545,6 @@ def calculate_kpi(
         MONTHS.index(current_month) + 1
     )
 
-    # Filter blok LOCAM
     blocks = get_allowed_blocks(
         df,
         rlm=rlm,
@@ -542,10 +558,6 @@ def calculate_kpi(
         "GO"
     ]
 
-    # ======================================================
-    # BULAN BERJALAN
-    # ======================================================
-
     current = {}
 
     for metric in metrics:
@@ -557,10 +569,6 @@ def calculate_kpi(
             branch,
             metric
         )
-
-    # ======================================================
-    # YTD: JANUARI - BULAN TERPILIH
-    # ======================================================
 
     ytd = {}
 
@@ -580,10 +588,6 @@ def calculate_kpi(
             )
             for month_name in months_ytd
         )
-
-    # ======================================================
-    # YEARLY: JANUARI - DESEMBER
-    # ======================================================
 
     yearly = {}
 
@@ -609,6 +613,56 @@ def calculate_kpi(
 
 
 # ==========================================================
+# STYLE KPI SAMPING (ANGKA UTAMA DI KIRI, YTD & YEARLY DI KANAN)
+# ==========================================================
+
+def _render_kpi_accent_styles():
+
+    st.markdown(
+        """
+        <style>
+        .kpi-metric-title {
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.03em;
+            color: #475569;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .kpi-card-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-top: 2px;
+        }
+        .kpi-main-value {
+            font-size: 2.15rem;
+            font-weight: 700;
+            line-height: 1.1;
+            color: #0f172a;
+        }
+        .kpi-side-box {
+            border-left-width: 3px;
+            border-left-style: solid;
+            padding-left: 10px;
+            line-height: 1.4;
+        }
+        .kpi-side-row {
+            font-size: 0.94rem;
+            color: #475569;
+            white-space: nowrap;
+        }
+        .kpi-side-row strong {
+            color: #0f172a;
+            font-weight: 600;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+# ==========================================================
 # DISPLAY KPI
 # ==========================================================
 
@@ -629,18 +683,24 @@ def show_budget_kpi(
 
         return
 
-    (
-        current_month,
-        current,
-        ytd,
-        yearly
-    ) = calculate_kpi(
-        df,
-        month=month,
-        rlm=rlm,
-        locam=locam,
-        branch=branch
-    )
+    try:
+        (
+            current_month,
+            current,
+            ytd,
+            yearly
+        ) = calculate_kpi(
+            df,
+            month=month,
+            rlm=rlm,
+            locam=locam,
+            branch=branch
+        )
+    except ValueError as exc:
+        st.error(str(exc))
+        return
+
+    _render_kpi_accent_styles()
 
     st.markdown(
         f"### Budget & GO — {current_month.title()}"
@@ -669,6 +729,8 @@ def show_budget_kpi(
         )
     ]
 
+    ytd_label = f"Jan–{current_month[:3].title()}"
+
     for col, (
         title,
         current_value,
@@ -676,15 +738,31 @@ def show_budget_kpi(
         yearly_value
     ) in zip(cols, metrics):
 
+        accent_color = METRIC_ACCENT_COLORS.get(
+            normalize(title),
+            DEFAULT_ACCENT_COLOR
+        )
+
         with col:
 
-            st.metric(
-                label=title,
-                value=f"{current_value:g}"
+            st.markdown(
+                f'<div class="kpi-metric-title">{title}</div>',
+                unsafe_allow_html=True,
             )
 
-            st.caption(
-                f"Jan–{current_month[:3].title()}: "
-                f"{ytd_value:g} • "
-                f"Jan–Des: {yearly_value:g}"
+            st.markdown(
+                f"""
+                <div class="kpi-card-row">
+                    <div class="kpi-main-value">{current_value:g}</div>
+                    <div class="kpi-side-box" style="border-left-color: {accent_color};">
+                        <div class="kpi-side-row">
+                            {ytd_label}: <strong>{ytd_value:g}</strong>
+                        </div>
+                        <div class="kpi-side-row">
+                            Jan–Des: <strong>{yearly_value:g}</strong>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
