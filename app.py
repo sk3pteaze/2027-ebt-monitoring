@@ -2,6 +2,7 @@ import streamlit as st
 
 from tabs.tab_1 import tab_1
 from tabs.tab_2 import tab_2
+from components.refresh_button import render_refresh_button
 
 
 st.set_page_config(
@@ -12,6 +13,9 @@ st.set_page_config(
 
 
 st.title("📊 EBT 2027")
+render_refresh_button(
+    apps_script_url=st.secrets.get("APPS_SCRIPT_URL")
+)
 
 
 # ==========================================================
