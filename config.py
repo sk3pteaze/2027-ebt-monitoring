@@ -36,7 +36,10 @@ COLUMN = {
     "bulan_go": "BULAN GO",
     ##"master_progress": "MASTER PROGRESS",
     "progress_proposal" : "PROGRES PROPOSAL",
-    "keterangan": "KETERANGAN"
+    "keterangan": "KETERANGAN",
+    "est_notaris": "TGL ESTIMASI NOTARIS",
+    "est_st": "TGL ESTIMASI SERAH TERIMA", 
+    "est_renov": "TGL ESTIMASI RENOVASI"
 }
 
 COLUMN_INDEX = {
