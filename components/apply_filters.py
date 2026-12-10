@@ -7,13 +7,32 @@ def apply_filters(df, filters):
     filters = filters or {}
 
     # ==========================================
+    # R/F
+    # ==========================================
+
+    rf_col = COLUMN.get("rf", "R/F")
+
+    if filters.get("rf") is not None and rf_col in current_df.columns:
+
+        current_df = current_df[
+            current_df[rf_col]
+            .astype(str)
+            .str.strip()
+            .str.upper()
+            == str(filters["rf"]).strip().upper()
+        ]
+
+
+    # ==========================================
     # RLM
     # ==========================================
 
     if filters.get("rlm") is not None:
 
         current_df = current_df[
-            current_df[COLUMN["rlm"]].astype(str).str.strip()
+            current_df[COLUMN["rlm"]]
+            .astype(str)
+            .str.strip()
             == str(filters["rlm"]).strip()
         ]
 
@@ -25,7 +44,9 @@ def apply_filters(df, filters):
     if filters.get("locam") is not None:
 
         current_df = current_df[
-            current_df[COLUMN["locam"]].astype(str).str.strip()
+            current_df[COLUMN["locam"]]
+            .astype(str)
+            .str.strip()
             == str(filters["locam"]).strip()
         ]
 
@@ -37,7 +58,9 @@ def apply_filters(df, filters):
     if filters.get("cabang") is not None:
 
         current_df = current_df[
-            current_df[COLUMN["cabang"]].astype(str).str.strip()
+            current_df[COLUMN["cabang"]]
+            .astype(str)
+            .str.strip()
             == str(filters["cabang"]).strip()
         ]
 
@@ -58,7 +81,7 @@ def apply_filters(df, filters):
 
 
     # ==========================================
-    # PROGRES (MENDUKUNG MULTI-SELECT / LIST)
+    # PROGRES (MULTI-SELECT / LIST)
     # ==========================================
 
     progress_col = COLUMN["progress"]

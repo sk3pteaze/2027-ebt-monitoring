@@ -1,4 +1,3 @@
-from datetime import datetime
 import streamlit as st
 
 from config import COLUMN
@@ -59,20 +58,36 @@ def progress_filters(df):
 
 
     # ==========================================
-    # BULAN KPI
-    # Menggantikan SM
+    # R/F (MENGGANTIKAN POSISI BULAN KPI)
     # ==========================================
+
+    rf_col = COLUMN.get("rf", "R/F")
 
     with col1:
 
-        bulan_sekarang = MONTHS[datetime.now().month - 1]
-
-        bulan_kpi = st.selectbox(
-            "BULAN KPI",
-            options=MONTHS,
-            index=MONTHS.index(bulan_sekarang),
-            key="bulan_kpi_filter"
+        rf_options = (
+            _clean_options(current_df[rf_col])
+            if rf_col in current_df.columns
+            else ["R", "F"]
         )
+
+        rf = st.selectbox(
+            "R/F",
+            options=rf_options,
+            index=None,
+            placeholder="R/F",
+            key="rf_filter"
+        )
+
+    if rf is not None and rf_col in current_df.columns:
+
+        current_df = current_df[
+            current_df[rf_col]
+            .astype(str)
+            .str.strip()
+            .str.upper()
+            == str(rf).strip().upper()
+        ]
 
 
     # ==========================================
@@ -92,7 +107,9 @@ def progress_filters(df):
     if rlm is not None:
 
         current_df = current_df[
-            current_df[COLUMN["rlm"]].astype(str).str.strip()
+            current_df[COLUMN["rlm"]]
+            .astype(str)
+            .str.strip()
             == str(rlm).strip()
         ]
 
@@ -114,7 +131,9 @@ def progress_filters(df):
     if locam is not None:
 
         current_df = current_df[
-            current_df[COLUMN["locam"]].astype(str).str.strip()
+            current_df[COLUMN["locam"]]
+            .astype(str)
+            .str.strip()
             == str(locam).strip()
         ]
 
@@ -136,7 +155,9 @@ def progress_filters(df):
     if cabang is not None:
 
         current_df = current_df[
-            current_df[COLUMN["cabang"]].astype(str).str.strip()
+            current_df[COLUMN["cabang"]]
+            .astype(str)
+            .str.strip()
             == str(cabang).strip()
         ]
 
@@ -216,7 +237,7 @@ def progress_filters(df):
     # ==========================================
 
     return {
-        "bulan_kpi": bulan_kpi,
+        "rf": rf,
         "rlm": rlm,
         "locam": locam,
         "cabang": cabang,

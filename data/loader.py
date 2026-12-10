@@ -1,4 +1,3 @@
-
 import streamlit as st
 import gspread
 import pandas as pd
@@ -145,7 +144,7 @@ def load_data():
     df = normalize_headers(df)
 
     # ======================================================
-    # FILTER R/F = R
+    # FILTER R/F = R DAN F
     # ======================================================
 
     if "R/F" not in df.columns:
@@ -160,7 +159,7 @@ def load_data():
     )
 
     df = df[
-        df["R/F"] == "R"
+        df["R/F"].isin(["R", "F"])
     ].copy()
 
     # ======================================================

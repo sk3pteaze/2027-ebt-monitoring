@@ -1,3 +1,4 @@
+from datetime import datetime
 import streamlit as st
 import pandas as pd
 
@@ -32,9 +33,9 @@ MONTHS = [
 # ==========================================================
 
 METRIC_ACCENT_COLORS = {
-    "BUDGET GROSS": "#2563eb",  # Biru
-    "BUDGET NET": "#0d9488",    # Teal / Hijau kebiruan
-    "GO": "#d97706"             # Amber / Oranye
+    "BUDGET GROSS": "#2563eb",
+    "BUDGET NET": "#0d9488",
+    "GO": "#d97706"
 }
 
 DEFAULT_ACCENT_COLOR = "#64748b"
@@ -65,39 +66,20 @@ def normalize(value):
 def to_number(value):
 
     if value is None:
-        return 0.0
+        return 0
 
     if isinstance(value, (int, float)):
-        return 0.0 if pd.isna(value) else float(value)
+        return float(value)
 
-    text = normalize(value)
+    value = normalize(value)
 
-    if text in ["", "-", "NAN", "NONE", "NULL", "#N/A", "#VALUE!"]:
-        return 0.0
-
-    text = text.replace("RP", "").replace(" ", "")
-
-    if "," in text and "." in text:
-        if text.rfind(",") > text.rfind("."):
-            text = text.replace(".", "").replace(",", ".")
-        else:
-            text = text.replace(",", "")
-    elif "," in text:
-        parts = text.split(",")
-        if (
-            len(parts) == 2
-            and len(parts[1]) == 3
-            and parts[0].lstrip("-").isdigit()
-        ):
-            text = text.replace(",", "")
-        else:
-            text = text.replace(",", ".")
+    if value in ["", "-", "NAN", "NONE"]:
+        return 0
 
     try:
-        num = float(text)
-        return 0.0 if pd.isna(num) else num
+        return float(value.replace(",", "."))
     except (ValueError, TypeError):
-        return 0.0
+        return 0
 
 
 # ==========================================================
@@ -122,12 +104,6 @@ def is_all(value):
 
 # ==========================================================
 # LOAD MASTER HIERARCHY
-#
-# Kolom master:
-# RLM
-# LOCAM
-# CAB
-#
 # ==========================================================
 
 @st.cache_data(ttl=300)
@@ -187,17 +163,6 @@ def load_hierarchy():
 
 # ==========================================================
 # CARI BLOK LOCAM
-#
-# Struktur:
-#
-# block_row      = NAMA LOCAM
-# block_row + 1  = R
-# block_row + 2  = TAHUN
-# block_row + 3  = HEADER BULAN DAN CABANG
-#
-# Blok:
-# 0, 44, 88, 132, 176, dst.
-#
 # ==========================================================
 
 def find_blocks(df):
@@ -227,11 +192,6 @@ def find_blocks(df):
 
 # ==========================================================
 # CARI KOLOM AWAL BULAN
-#
-# PENTING:
-# Header bulan dicari di block_row,
-# BUKAN block_row + 3.
-#
 # ==========================================================
 
 def find_month_start_column(
@@ -274,8 +234,6 @@ def find_month_end_column(
     month
 ):
 
-    target_month = normalize(month)
-
     for col_index in range(
         month_start_col + 1,
         df.shape[1]
@@ -285,7 +243,7 @@ def find_month_end_column(
             df.iloc[block_row, col_index]
         )
 
-        if value == target_month:
+        if value == normalize(month):
             continue
 
         if value in MONTHS:
@@ -296,13 +254,6 @@ def find_month_end_column(
 
 # ==========================================================
 # CARI KOLOM CABANG
-#
-# Header cabang berada di:
-# block_row + 3
-#
-# Header bulan berada di:
-# block_row
-#
 # ==========================================================
 
 def find_branch_column(
@@ -355,11 +306,6 @@ def find_branch_column(
 
 # ==========================================================
 # POSISI METRIC
-#
-# block + 4  = BUDGET GROSS
-# block + 6  = BUDGET NET
-# block + 11 = GO
-#
 # ==========================================================
 
 METRIC_OFFSETS = {
@@ -613,7 +559,7 @@ def calculate_kpi(
 
 
 # ==========================================================
-# STYLE KPI SAMPING (ANGKA UTAMA DI KIRI, YTD & YEARLY DI KANAN)
+# STYLE KPI SAMPING
 # ==========================================================
 
 def _render_kpi_accent_styles():
@@ -667,11 +613,34 @@ def _render_kpi_accent_styles():
 # ==========================================================
 
 def show_budget_kpi(
-    month,
+    month=None,
     rlm=None,
     locam=None,
-    branch=None
+    branch=None,
+    key="bulan_kpi_budget_filter"
 ):
+
+    _render_kpi_accent_styles()
+
+    bulan_sekarang = MONTHS[datetime.now().month - 1]
+    default_month = normalize(month) if normalize(month) in MONTHS else bulan_sekarang
+
+    title_col, filter_col, _ = st.columns([1.45, 1.35, 4.2], vertical_alignment="center")
+
+    with title_col:
+        st.markdown(
+            "<h3 style='margin: 0; padding: 0;'>Budget &amp; GO</h3>",
+            unsafe_allow_html=True,
+        )
+
+    with filter_col:
+        selected_month = st.selectbox(
+            "BULAN KPI",
+            options=MONTHS,
+            index=MONTHS.index(default_month),
+            label_visibility="collapsed",
+            key=key
+        )
 
     df = load_progress_locam_new()
 
@@ -681,29 +650,19 @@ def show_budget_kpi(
             "Data PROGRESS LOCAM NEW belum tersedia."
         )
 
-        return
+        return selected_month
 
-    try:
-        (
-            current_month,
-            current,
-            ytd,
-            yearly
-        ) = calculate_kpi(
-            df,
-            month=month,
-            rlm=rlm,
-            locam=locam,
-            branch=branch
-        )
-    except ValueError as exc:
-        st.error(str(exc))
-        return
-
-    _render_kpi_accent_styles()
-
-    st.markdown(
-        f"### Budget & GO — {current_month.title()}"
+    (
+        current_month,
+        current,
+        ytd,
+        yearly
+    ) = calculate_kpi(
+        df,
+        month=selected_month,
+        rlm=rlm,
+        locam=locam,
+        branch=branch
     )
 
     cols = st.columns(3)
@@ -766,3 +725,5 @@ def show_budget_kpi(
                 """,
                 unsafe_allow_html=True,
             )
+
+    return selected_month
