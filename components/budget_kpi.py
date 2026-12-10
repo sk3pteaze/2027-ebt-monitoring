@@ -625,7 +625,7 @@ def show_budget_kpi(
     bulan_sekarang = MONTHS[datetime.now().month - 1]
     default_month = normalize(month) if normalize(month) in MONTHS else bulan_sekarang
 
-    title_col, filter_col, _ = st.columns([1.45, 1.35, 4.2], vertical_alignment="center")
+    title_col, filter_col, _ = st.columns([0.90, 0.90, 4.0], vertical_alignment="center")
 
     with title_col:
         st.markdown(

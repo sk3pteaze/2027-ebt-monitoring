@@ -91,6 +91,7 @@ def tab_1():
     notaris_col = COLUMN["est_notaris"]
     st_col = COLUMN["est_st"]
     renov_col = COLUMN["est_renov"]
+    rf_col = COLUMN["r/f"]
 
 
     # ======================================================
@@ -116,6 +117,7 @@ def tab_1():
         tahapan_col,
         bulan_go_col,
         keterangan_col,
+        rf_col,
         notaris_col,
         st_col,
         renov_col,
@@ -272,6 +274,7 @@ def tab_1():
 
         [
             proposal_col,
+            rf_col,
             "CAB",
             notaris_col,
             renov_col,

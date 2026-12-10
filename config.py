@@ -39,7 +39,8 @@ COLUMN = {
     "keterangan": "KETERANGAN",
     "est_notaris": "TGL ESTIMASI NOTARIS",
     "est_st": "TGL ESTIMASI SERAH TERIMA", 
-    "est_renov": "TGL ESTIMASI RENOVASI"
+    "est_renov": "TGL ESTIMASI RENOVASI",
+    "r/f": "R/F"
 }
 
 COLUMN_INDEX = {
