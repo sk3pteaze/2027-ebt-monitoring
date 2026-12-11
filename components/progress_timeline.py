@@ -385,7 +385,7 @@ def has_exact_snapshot(
 def get_date_change_info(
     selected_proposal,
     field_name,
-    current_value
+    current_value=None
 ):
     old_snapshot, new_snapshot = (
         get_snapshot_dates()
@@ -419,22 +419,6 @@ def get_date_change_info(
     # ======================================================
     # EXACT SNAPSHOT VALIDATION
     # ======================================================
-    #
-    # Kedua tanggal HARUS benar-benar tersedia di LOG
-    # untuk proposal ini.
-    #
-    # Jadi:
-    #
-    # LOG = 11, 15
-    # pilih = 11 -> 16
-    #
-    # langsung return None.
-    #
-    # LOG = 11, 15, 16
-    # pilih = 11 -> 16
-    #
-    # valid. Tanggal 15 tidak menjadi pasangan comparison.
-    # ======================================================
 
     if not has_exact_snapshot(
         proposal_log,
@@ -464,24 +448,11 @@ def get_date_change_info(
         new_snapshot
     )
 
-    if old_value is None:
-        return None
-
-    if new_value is None:
+    if old_value is None or new_value is None:
         return None
 
     # ======================================================
-    # CURRENT DATA HARUS SESUAI SNAPSHOT BARU
-    # ======================================================
-
-    if not values_equal(
-        new_value,
-        current_value
-    ):
-        return None
-
-    # ======================================================
-    # HANYA HIGHLIGHT JIKA NILAI SNAPSHOT BERBEDA
+    # HANYA HIGHLIGHT JIKA NILAI 2 SNAPSHOT BERBEDA
     # ======================================================
 
     if values_equal(
@@ -553,16 +524,15 @@ def render_normal_date(
 
 def render_changed_date(
     label,
-    value,
     change_info
 ):
 
-    formatted = format_date(
-        value
-    )
-
     old_value = format_date(
         change_info["old_value"]
+    )
+
+    new_value = format_date(
+        change_info["new_value"]
     )
 
     old_snapshot = change_info[
@@ -611,12 +581,12 @@ def render_changed_date(
         str(label)
     )
 
-    safe_current = html.escape(
-        str(formatted)
-    )
-
     safe_old = html.escape(
         str(old_value)
+    )
+
+    safe_new = html.escape(
+        str(new_value)
     )
 
     safe_period = html.escape(
@@ -651,7 +621,7 @@ def render_changed_date(
 
                 {safe_label}:
                 <strong>
-                    {safe_current}
+                    {safe_new}
                 </strong>
                 🔄
 
@@ -735,7 +705,7 @@ def render_changed_date(
                     </span>
 
                     <strong>
-                        {safe_current}
+                        {safe_new}
                     </strong>
 
                 </div>
@@ -783,6 +753,20 @@ def render_timeline_date(
     field_name
 ):
 
+    change_info = get_date_change_info(
+        selected_proposal,
+        field_name,
+        value
+    )
+
+    if change_info is not None:
+
+        render_changed_date(
+            label,
+            change_info
+        )
+        return
+
     value = clean_value(
         value
     )
@@ -790,26 +774,10 @@ def render_timeline_date(
     if not value:
         return
 
-    change_info = get_date_change_info(
-        selected_proposal,
-        field_name,
+    render_normal_date(
+        label,
         value
     )
-
-    if change_info is None:
-
-        render_normal_date(
-            label,
-            value
-        )
-
-    else:
-
-        render_changed_date(
-            label,
-            value,
-            change_info
-        )
 
 
 # ==========================================================
@@ -871,7 +839,7 @@ def show_progress_timeline(
     row,
     selected_proposal
 ):
-        # Hapus nama kolom duplikat, pertahankan kolom pertama
+    # Hapus nama kolom duplikat, pertahankan kolom pertama
     row = row[
         ~row.index.duplicated(keep="first")
     ]
