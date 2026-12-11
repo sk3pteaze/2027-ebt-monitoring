@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 
@@ -18,6 +17,7 @@ from components.progress_budget_chart import (
     show_progress_budget_chart
 )
 from components.budget_kpi import show_budget_kpi
+from components.style_table import style_nama_proposal_column
 
 
 # ==========================================================
@@ -428,10 +428,13 @@ def tab_1():
 
     )
 
+    styled_proposal_table = style_nama_proposal_column(
+        proposal_table
+    )
 
     proposal_event = st.dataframe(
 
-        proposal_table,
+        styled_proposal_table,
 
         use_container_width=True,
 
